@@ -1,38 +1,110 @@
-Vector
-=========
+# Ansible-роль Vector
 
-Данная роль устанавливает на выбранные хосты высоко производительный конвейр данных vector, позволяющий собирать, трансформировать и перенаправлять логи и метрики любым конечным ситемам, которые с ними работают.
+Роль устанавливает [Vector](https://vector.dev) — высокопроизводительный конвейер для сбора, преобразования и отправки логов и метрик — на выбранные хосты из архива с официального дистрибутива, настраивает системного пользователя, конфигурацию и сервис systemd. В поставляемой конфигурации Vector читает системные логи и отправляет их в ClickHouse.
 
-Requirements
-------------
+## Требования
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+- Целевые хосты: Linux x86_64 с systemd (используется сборка `x86_64-unknown-linux-gnu`).
+- Доступ с управляемого узла к `https://install.datadoghq.com` для скачивания архива.
+- Права root или `become: true` (пишутся файлы в `/usr/bin`, `/etc`, `/usr/lib/systemd/system`).
+- Ansible с коллекцией `ansible.builtin` (входит в поставку).
+- В инвентаре должна существовать группа `clickhouse`: адрес первого хоста группы подставляется в шаблон конфигурации. У хоста должна быть задана переменная `ansible_host`.
+- На сервере ClickHouse должны существовать база `logs` и таблица `system_logs`, доступные по HTTP на порту 8123.
 
-Role Variables
---------------
+## Переменные роли
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
+| Переменная | Значение по умолчанию | Где задана | Описание |
+|---|---|---|---|
+| `vector_version` | `0.63.0` | `defaults/main.yml` | Версия Vector для установки. |
+| `vector_extract_dir` | `/opt` | `defaults/main.yml` | Каталог, куда распаковывается архив. |
+| `vector_archive_name` | `vector-{{ vector_version }}-x86_64-unknown-linux-gnu` | `vars/main.yml` | Имя архива (без `.tar.gz`). Внутренняя переменная. |
+| `vector_install_dir` | `{{ vector_extract_dir }}/vector-x86_64-unknown-linux-gnu` | `vars/main.yml` | Каталог распакованного дистрибутива. Внутренняя переменная. |
 
-Dependencies
-------------
+Переменные из `defaults` можно переопределять в playbook, `group_vars` или `host_vars`. Переменные из `vars` имеют высокий приоритет, и менять их не рекомендуется.
 
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
+Из глобального контекста роль использует `groups['clickhouse']` и `hostvars[...]['ansible_host']`.
 
-Example Playbook
-----------------
+## Что делает роль
 
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
+Задачи выполняются по порядку из `tasks/main.yml`:
 
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
+1. `download_vector.yml` — скачивает архив в `/tmp/<vector_archive_name>.tar.gz` и распаковывает его в `vector_extract_dir`. Распаковка пропускается, если уже есть `bin/vector`.
+2. `config_vector.yml` — создаёт системного пользователя `vector` (без домашнего каталога, shell `/sbin/nologin`), каталоги `/var/lib/vector` (владелец `vector`) и `/etc/vector`.
+3. `copy_files.yml` — копирует бинарный файл в `/usr/bin/vector`, разворачивает конфигурацию `/etc/vector/vector.yaml` из шаблона и копирует unit-файл в `/usr/lib/systemd/system/vector.service`.
 
-License
--------
+### Обработчик
 
-BSD
+`Start vector service` — перезапускает сервис `vector`, включает его в автозагрузку и выполняет `daemon-reload`. Вызывается при изменении конфигурации или unit-файла.
 
-Author Information
-------------------
+## Конфигурация Vector
 
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+Шаблон `templates/vector.yml.j2` создаёт `/etc/vector/vector.yaml`:
+
+- источник `system_logs` — файлы `/var/log/messages` и `/var/log/syslog`, чтение с начала (`read_from: beginning`);
+- приёмник `clickhouse_sink` — ClickHouse по адресу `http://<ansible_host первого хоста группы clickhouse>:8123`, база `logs`, таблица `system_logs`, `skip_unknown_fields: true`.
+
+Чтобы изменить источники или приёмники, отредактируйте шаблон.
+
+## Зависимости
+
+Нет (`dependencies: []`).
+
+## Пример использования
+
+Инвентарь:
+
+```ini
+[vector]
+app01
+
+[clickhouse]
+ch01 ansible_host=10.0.0.10
+```
+
+Playbook:
+
+```yaml
+- hosts: vector
+  become: true
+  roles:
+    - role: vector
+      vars:
+        vector_version: "0.63.0"
+```
+
+Запуск:
+
+```bash
+ansible-playbook -i inventory site.yml
+```
+
+## Тестирование
+
+В каталоге `tests/` лежат минимальные `inventory` и `test.yml` (запуск на `localhost`):
+
+```bash
+ansible-playbook -i tests/inventory tests/test.yml
+```
+
+Для проверки в инвентаре тоже нужна группа `clickhouse`.
+
+## Известные проблемы в коде роли
+
+При подготовке документации в коде найдены ошибки, из-за которых роль в текущем виде не отработает:
+
+- `tasks/copy_files.yml`: опечатка `nsible.builtin.template` вместо `ansible.builtin.template`.
+- `tasks/copy_files.yml`: путь шаблона `./template/vector.j2` не существует, файл называется `templates/vector.yml.j2`.
+- `tasks/copy_files.yml`: unit-файл берётся по жёстко заданному пути `/opt/vector-x86_64-unknown-linux-gnu/...`, а не из `vector_install_dir`, поэтому `vector_extract_dir` фактически нельзя изменить.
+- Конфигурация названа `vector.yaml`, а шаблон — `vector.yml.j2`; сервис по умолчанию читает `/etc/vector/vector.yaml`, это согласовано, но unit-файл стоит проверить на путь к конфигурации.
+- Обработчик называется `Start vector service`, хотя выполняет `restarted`.
+- `meta/main.yml`: в поле `license` оставлен шаблонный текст, `min_ansible_version: 2.2` не соответствует используемым модулям.
+- Скачиваемый архив не проверяется по контрольной сумме.
+- Пользователь `vector` должен иметь право читать `/var/log/messages` и `/var/log/syslog`, иначе файлы не будут прочитаны.
+
+## Лицензия
+
+Укажите лицензию в `meta/main.yml` (например, MIT или GPL-2.0-or-later).
+
+## Автор
+
+Guskov Kirill, castle-it.
