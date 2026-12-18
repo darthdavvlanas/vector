@@ -1,5 +1,5 @@
 ---
-#Create vector user
+# Create vector user
 - name: Create vector user
   ansible.builtin.user:
     name: vector
