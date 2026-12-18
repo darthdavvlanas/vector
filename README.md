@@ -90,11 +90,8 @@ ansible-playbook -i tests/inventory tests/test.yml
 
 ## Известные проблемы в коде роли
 
-При подготовке документации в коде найдены ошибки, из-за которых роль в текущем виде не отработает:
+Опечатка в `copy_files.yml`, неверный путь шаблона и жёстко заданный путь к unit-файлу исправлены. Остаются замечания:
 
-- `tasks/copy_files.yml`: опечатка `nsible.builtin.template` вместо `ansible.builtin.template`.
-- `tasks/copy_files.yml`: путь шаблона `./template/vector.j2` не существует, файл называется `templates/vector.yml.j2`.
-- `tasks/copy_files.yml`: unit-файл берётся по жёстко заданному пути `/opt/vector-x86_64-unknown-linux-gnu/...`, а не из `vector_install_dir`, поэтому `vector_extract_dir` фактически нельзя изменить.
 - Конфигурация названа `vector.yaml`, а шаблон — `vector.yml.j2`; сервис по умолчанию читает `/etc/vector/vector.yaml`, это согласовано, но unit-файл стоит проверить на путь к конфигурации.
 - Обработчик называется `Start vector service`, хотя выполняет `restarted`.
 - `meta/main.yml`: в поле `license` оставлен шаблонный текст, `min_ansible_version: 2.2` не соответствует используемым модулям.
