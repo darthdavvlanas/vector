@@ -1,0 +1,15 @@
+---
+# Download vector archive
+- name: Download Vector archive
+  ansible.builtin.get_url:
+    url: "https://install.datadoghq.com/vector/{{ vector_version }}/vector-{{ vector_version }}-x86_64-unknown-linux-gnu.tar.gz"
+    dest: "/tmp/{{ vector_archive_name }}.tar.gz"
+    mode: "0644"
+
+# Extract archive
+- name: Extract Vector archive
+  ansible.builtin.unarchive:
+    src: "/tmp/{{ vector_archive_name }}.tar.gz"
+    dest: "{{ vector_extract_dir }}"
+    remote_src: true
+    creates: "{{ vector_install_dir }}/bin/vector"

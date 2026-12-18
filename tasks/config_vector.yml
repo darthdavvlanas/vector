@@ -1,0 +1,22 @@
+---
+#Create vector user
+- name: Create vector user
+  ansible.builtin.user:
+    name: vector
+    system: true
+    shell: /sbin/nologin
+    create_home: false
+
+# Create directories
+- name: Ensure /var/lib/vector directory exists
+  ansible.builtin.file:
+    path: /var/lib/vector
+    state: directory
+    owner: vector
+    group: vector
+    mode: "0755"
+- name: Ensure /etc/vector directory exists
+  ansible.builtin.file:
+    path: "/etc/vector"
+    state: directory
+    mode: "0755"

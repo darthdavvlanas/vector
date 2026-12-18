@@ -1,0 +1,8 @@
+---
+- name: Start vector service
+  become: true
+  ansible.builtin.systemd:
+    name: vector
+    state: restarted
+    enabled: true
+    daemon_reload: true

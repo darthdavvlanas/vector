@@ -1,0 +1,12 @@
+---
+# Download and extract vector archive to managed node
+- name: Download vector
+  ansible.builtin.include_tasks: "./download_vector.yml"
+
+# Creating users and required directories
+- name: Config vector
+  ansible.builtin.include_tasks: "./config_vector.yml"
+
+# Install Vector
+- name: Copy vector files
+  ansible.builtin.include_tasks: "./copy_files.yml"
