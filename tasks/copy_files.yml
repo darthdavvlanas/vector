@@ -1,7 +1,7 @@
 ---
 # Copying extracted files
 - name: Copy Vector binary to /usr/bin
-  aansible.builtin.copy:
+  ansible.builtin.copy:
     src: "{{ vector_install_dir }}/bin/vector"
     dest: "/usr/bin/vector"
     mode: "0755"
@@ -13,7 +13,7 @@
     mode: "0644"
     notify: Start vector service
 - name: Copy Vector systemd service file
-  aansible.builtin.copy:
+  ansible.builtin.copy:
     src: "{{ vector_install_dir }}/etc/systemd/vector.service"
     dest: "/usr/lib/systemd/system/vector.service"
     mode: "0644"
