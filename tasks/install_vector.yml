@@ -18,7 +18,7 @@
     remote_src: true
 - name: Deploy vector config
   ansible.builtin.template:
-    src: vector.yaml.j2
+    src: vector.yml.j2
     dest: /etc/vector/vector.yaml
     mode: "0644"
 - name: Copy Vector systemd service file
