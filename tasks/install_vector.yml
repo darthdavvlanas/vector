@@ -21,6 +21,7 @@
     src: vector.yml.j2
     dest: /etc/vector/vector.yaml
     mode: "0644"
+    validate: vector validate %s
 - name: Copy Vector systemd service file
   ansible.builtin.copy:
     src: "/opt/vector-x86_64-unknown-linux-gnu/etc/systemd/vector.service"
