@@ -15,10 +15,9 @@ sinks:
     endpoint: "http://{{ hostvars[groups['clickhouse'][0]]['ansible_host'] }}:8123"
     database: logs
     table: system_logs
+    format: json_each_row
     skip_unknown_fields: true
     auth:
       strategy: basic
       user: vector
       password: "{{ vector_clickhouse_password }}"
-    encoding:
-      codec: json
