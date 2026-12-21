@@ -1,0 +1,4 @@
+---
+# vars file for vector
+vector_archive_name: "vector-{{ vector_version }}-x86_64-unknown-linux-gnu"
+vector_install_dir: "{{ vector_extract_dir }}/vector-x86_64-unknown-linux-gnu"

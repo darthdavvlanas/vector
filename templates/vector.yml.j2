@@ -1,0 +1,18 @@
+# /etc/vector/vector.yaml
+sources:
+  system_logs:
+    type: file
+    include:
+      - /var/log/messages
+      - /var/log/syslog
+    read_from: beginning
+
+sinks:
+  clickhouse_sink:
+    type: clickhouse
+    inputs:
+      - system_logs
+    endpoint: "http://{{ hostvars[groups['clickhouse'][0]]['ansible_host'] }}:8123"
+    database: logs
+    table: system_logs
+    skip_unknown_fields: true

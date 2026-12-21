@@ -1,0 +1,10 @@
+---
+# tasks file for vector
+
+# Creating user and required directories
+- name: Preinstall tasks
+  ansible.builtin.include_tasks: preinstall_vector.yml
+
+# Extracting archive of vector, copy binary and systemd files to destinations
+- name: Install vector
+  ansible.builtin.include_tasks: install_vector.yml
