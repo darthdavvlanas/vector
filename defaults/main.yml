@@ -2,6 +2,7 @@
 # defaults file for vector
 vector_version: "0.63.0"
 vector_extract_dir: "/opt"
+vector_clickhouse_use_default: true
 vector_clickhouse_password: !vault |
           $ANSIBLE_VAULT;1.1;AES256
           65643234356166306464396461366361623832396538643534383966613862366530343561393337

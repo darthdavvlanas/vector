@@ -17,6 +17,8 @@
 |---|---|---|---|
 | `vector_version` | `0.63.0` | `defaults/main.yml` | Версия Vector для установки. |
 | `vector_extract_dir` | `/opt` | `defaults/main.yml` | Каталог, куда распаковывается архив. |
+| `vector_clickhouse_use_default` | `true` | `defaults/main.yml` | Не передавать HTTP-авторизацию. ClickHouse использует `default` с пустым паролем. |
+| `vector_clickhouse_password` | Ansible Vault | `defaults/main.yml` | Используется только при `vector_clickhouse_use_default: false` для пользователя `vector`. |
 | `vector_archive_name` | `vector-{{ vector_version }}-x86_64-unknown-linux-gnu` | `vars/main.yml` | Имя архива (без `.tar.gz`). Внутренняя переменная. |
 | `vector_install_dir` | `{{ vector_extract_dir }}/vector-x86_64-unknown-linux-gnu` | `vars/main.yml` | Каталог распакованного дистрибутива. Внутренняя переменная. |
 
@@ -44,6 +46,27 @@
 - приёмник `clickhouse_sink` — ClickHouse по адресу `http://<ansible_host первого хоста группы clickhouse>:8123`, база `logs`, таблица `system_logs`, `skip_unknown_fields: true`.
 
 Чтобы изменить источники или приёмники, отредактируйте шаблон.
+
+### Подключение к ClickHouse
+
+В учебном режиме роль не добавляет секцию `auth` и не требует расшифровки
+пароля Vector. По [правилам HTTP-интерфейса ClickHouse](https://clickhouse.com/docs/concepts/features/connect-to-clickhouse/protocols/http)
+без учётных данных используется пользователь `default` с пустым паролем.
+Роль не меняет пользователей, сетевые ограничения или таблицы ClickHouse.
+Проверьте с хоста Vector, указав внутренний адрес сервера вместо примера:
+
+```sh
+curl --noproxy '*' -fsSG 'http://10.0.0.10:8123/' \
+  --data-urlencode 'query=SELECT currentUser()'
+```
+
+Ожидается `default`. Если получен HTTP 403, проверьте ограничения по IP
+и пароль на сервере. Не открывайте беспарольный доступ для всей сети.
+Вне изолированного стенда используйте отдельного пользователя с правом
+записи только в нужную таблицу. Для прежнего режима Basic Auth задайте
+`vector_clickhouse_use_default: false` и пароль пользователя `vector` через
+Ansible Vault. При изменении конфигурации роль проверит её и перезапустит
+службу. Успешная проверка подключения не гарантирует наличие таблицы.
 
 ## Зависимости
 

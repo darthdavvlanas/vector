@@ -17,7 +17,9 @@ sinks:
     table: system_logs
     format: json_each_row
     skip_unknown_fields: true
+{% if not (vector_clickhouse_use_default | bool) %}
     auth:
       strategy: basic
       user: vector
-      password: "{{ vector_clickhouse_password }}"
+      password: {{ vector_clickhouse_password | string | to_json }}
+{% endif %}
