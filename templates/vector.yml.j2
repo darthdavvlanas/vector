@@ -16,3 +16,9 @@ sinks:
     database: logs
     table: system_logs
     skip_unknown_fields: true
+    auth:
+      strategy: basic
+      user: default
+      password: ""
+    encoding:
+      codec: json
