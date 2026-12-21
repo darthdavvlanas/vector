@@ -18,7 +18,7 @@ sinks:
     skip_unknown_fields: true
     auth:
       strategy: basic
-      user: default
-      password: ""
+      user: vector
+      password: "{{ vector_clickhouse_password }}"
     encoding:
       codec: json
